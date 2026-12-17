@@ -2,8 +2,7 @@
 
 namespace FFans\IpLocation\Api;
 
-use Flarum\Api\Context;
-use Flarum\Api\Schema;
+use Flarum\Api\Serializer\ForumSerializer;
 use FFans\IpLocation\Contract\LocationResolverInterface;
 
 class ForumResourceFields
@@ -12,15 +11,17 @@ class ForumResourceFields
     {
     }
 
-    public function __invoke(): array
+    public function __invoke(ForumSerializer $serializer): array
     {
+        if (! $serializer->getActor()->isAdmin()) {
+            return [];
+        }
+
+        $status = $this->resolver->databaseStatus();
+
         return [
-            Schema\Boolean::make('ffansIpLocationDatabaseReadyV4')
-                ->visible(fn (mixed $_, Context $context) => $context->getActor()->isAdmin())
-                ->get(fn () => (bool) $this->resolver->databaseStatus()['ipv4']['ready']),
-            Schema\Boolean::make('ffansIpLocationDatabaseReadyV6')
-                ->visible(fn (mixed $_, Context $context) => $context->getActor()->isAdmin())
-                ->get(fn () => (bool) $this->resolver->databaseStatus()['ipv6']['ready']),
+            'ffansIpLocationDatabaseReadyV4' => $status['ipv4']['ready'],
+            'ffansIpLocationDatabaseReadyV6' => $status['ipv6']['ready'],
         ];
     }
 }

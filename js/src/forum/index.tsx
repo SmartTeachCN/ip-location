@@ -1,5 +1,4 @@
 import app from 'flarum/forum/app';
-import Extend from 'flarum/common/extenders';
 import { extend as extendComponent } from 'flarum/common/extend';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
 import Post from 'flarum/common/models/Post';
@@ -12,14 +11,10 @@ import IpLocationIcon from './components/IpLocationIcon';
 import IpLocationLabel, { IpLocationData } from './components/IpLocationLabel';
 import formatIpLocation from './utils/formatIpLocation';
 
-export const extend = [
-  new Extend.Model(Post).attribute<IpLocationData | null>('ipLocation'),
-  new Extend.Model(User).attribute<IpLocationData | null>('ipLocation'),
-];
-
 app.initializers.add('ffans-ip-location', () => {
   const pendingProfileLocations = new Set<string>();
   const loadProfileLocation = (user: User) => {
+    if (!app.forum.attribute<boolean>('ffansIpLocationEnabled')) return;
     if (!app.forum.attribute<boolean>('ffansIpLocationDisplayOnProfile')) return;
     if (Object.prototype.hasOwnProperty.call(user.data.attributes || {}, 'ipLocation')) return;
 
@@ -54,7 +49,7 @@ app.initializers.add('ffans-ip-location', () => {
   extendComponent(PostMeta.prototype, 'viewItems', function (items) {
     if (app.forum.attribute<string>('ffansIpLocationDisplayPosition') !== 'header') return;
 
-    const post = this.attrs.post;
+    const { post } = this.attrs as { post: Post };
 
     if (!(post instanceof Post)) return;
 

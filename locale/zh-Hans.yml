@@ -41,7 +41,7 @@ ffans-ip-location:
       success: "已完成，共处理 {count} 条帖子。"
       error: 后台重算任务失败。请检查队列、调度器和数据库状态后重试。
       database_required: 请先在上方初始化 IPv4 和 IPv6 定位库，然后再创建计算任务。
-      queue_required: "当前队列驱动为 {driver}。请在 config.php 中启用 database 队列，并按照<a>计划任务文档</a>配置每分钟运行 scheduler。"
+      queue_required: "当前队列驱动为 {driver}。后台任务需要异步队列扩展，也可在命令行运行 php flarum ffans-ip-location:backfill。"
   forum:
     label: "IP 属地：{location}"
     loading: "IP 属地：加载中…"

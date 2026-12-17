@@ -3,7 +3,6 @@
 namespace FFans\IpLocation\Tests\integration;
 
 use Flarum\Testing\integration\TestCase;
-use PHPUnit\Framework\Attributes\Test;
 
 class RecalculationRequiresQueueTest extends TestCase
 {
@@ -14,7 +13,7 @@ class RecalculationRequiresQueueTest extends TestCase
         $this->extension('ffans-ip-location');
     }
 
-    #[Test]
+    /** @test */
     public function the_sync_driver_is_reported_and_cannot_start_a_background_task(): void
     {
         $statusResponse = $this->send($this->request('GET', '/api/ffans-ip-location/recalculate', [

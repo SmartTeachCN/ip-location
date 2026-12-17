@@ -41,7 +41,7 @@ ffans-ip-location:
       success: "Finished processing {count} posts."
       error: The background task failed. Check the queue, scheduler, and database status, then try again.
       database_required: Initialize both the IPv4 and IPv6 location databases above before creating a recalculation task.
-      queue_required: "The current queue driver is {driver}. Enable the database queue in config.php and follow the <a>scheduler documentation</a> to run the scheduler every minute."
+      queue_required: "The current queue driver is {driver}. Enable an asynchronous queue extension for background tasks, or run php flarum ffans-ip-location:backfill on the command line."
   forum:
     label: "IP location: {location}"
     loading: "IP location: Loading…"

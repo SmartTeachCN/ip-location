@@ -1,6 +1,6 @@
 # FFans IP Location
 
-[![License](https://img.shields.io/packagist/l/ffans/ip-location.svg)](https://raw.githubusercontent.com/FFans/ip-location/refs/heads/2.x/LICENSE) [![Flarum](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FFFans%2Fip-location%2F2.x%2Fcomposer.json&query=%24.require%5B%22flarum%2Fcore%22%5D&label=Flarum)](https://docs.flarum.org/) [![Latest Version](https://img.shields.io/github/v/tag/FFans/ip-location?filter=v2.*&sort=semver&label=version)](https://github.com/FFans/ip-location/releases) [![Release Date](https://img.shields.io/github/release-date/ffans/ip-location.svg?display_date=published_at)](https://github.com/ffans/ip-location/releases/latest) [![Total Downloads](https://img.shields.io/packagist/dt/ffans/ip-location.svg)](https://packagist.org/packages/ffans/ip-location/stats) [![Monthly Downloads](https://img.shields.io/packagist/dm/ffans/ip-location.svg)](https://packagist.org/packages/ffans/ip-location/stats)
+Local port for Flarum 1.8 · [License](LICENSE)
 
 A [Flarum](http://flarum.org) extension. Compliant IP geolocation display for internet platforms serving Mainland China. For Mainland China, only provincial-level divisions are displayed; for other countries or regions, only the country or region name is displayed.
 
@@ -8,21 +8,25 @@ Locations are displayed on posts and user profiles. A user profile shows the pub
 
 ## Requirements
 
-- Flarum 2.x
+- Flarum 1.x starting with 1.8.19
+- PHP 8.x starting with 8.2, with zlib enabled
 
 ## Installation
 
-Install with Composer:
+This workspace uses the `../extensions/*` path repository configured in `forum/composer.json`. Run these commands from the workspace root to build and enable the local source.
 
 ```sh
-composer require ffans/ip-location
-php flarum migrate
+(cd extensions/ip-location/js && npm ci && npm run build)
+cd forum
+composer install
+php flarum extension:enable ffans-ip-location
+php flarum assets:publish
 php flarum cache:clear
 ```
 
-You can enable the extension from the Flarum administration dashboard.
-
 ## Updating
+
+After updating the local source, rebuild the frontend and run these commands from `forum`.
 
 ```sh
 composer update ffans/ip-location
@@ -53,17 +57,7 @@ php flarum ffans-ip-location:backfill
   - Use `--force` to resolve all posts again.
   - This feature is also available on the extension settings page.
 
-Recalculation requires an asynchronous queue. Flarum 2.x includes the `database` queue driver. Configure it in `config.php` as follows:
-
-```php
-'queue' => [
-    'driver' => 'database',
-],
-```
-
-Then run `php flarum schedule:run` regularly as described in the official Flarum documentation.
-
-Alternatively, use an asynchronous queue extension such as Redis or Horizon.
+The default `sync` driver supports new posts and the `backfill` command. To start background tasks from the admin page, enable a Flarum 1.x asynchronous queue extension and run its worker as documented by the extension.
 
 ## Privacy policy
 

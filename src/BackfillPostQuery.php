@@ -9,7 +9,7 @@ class BackfillPostQuery
 {
     public function query(bool $force): Builder
     {
-        $query = CommentPost::query()->orderBy('id');
+        $query = CommentPost::query()->where('type', CommentPost::$type);
 
         if (! $force) {
             $query->where(function (Builder $query) {

@@ -3,7 +3,6 @@
 namespace FFans\IpLocation\Tests\unit;
 
 use FFans\IpLocation\Location\IpNormalizer;
-use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class IpNormalizerTest extends TestCase
@@ -15,13 +14,13 @@ class IpNormalizerTest extends TestCase
         $this->normalizer = new IpNormalizer();
     }
 
-    #[Test]
+    /** @test */
     public function it_normalizes_ipv4_mapped_ipv6(): void
     {
         $this->assertSame('203.0.113.10', $this->normalizer->normalize('::ffff:203.0.113.10'));
     }
 
-    #[Test]
+    /** @test */
     public function it_rejects_invalid_addresses(): void
     {
         $this->assertNull($this->normalizer->normalize('not-an-ip'));
@@ -29,7 +28,7 @@ class IpNormalizerTest extends TestCase
         $this->assertNull($this->normalizer->normalize(null));
     }
 
-    #[Test]
+    /** @test */
     public function it_distinguishes_public_and_special_use_addresses(): void
     {
         $this->assertTrue($this->normalizer->isPublic('1.1.1.1'));

@@ -2,9 +2,7 @@
 
 namespace FFans\IpLocation\Api;
 
-use Flarum\Api\Context;
-use Flarum\Api\Resource\UserResource;
-use Flarum\Api\Schema;
+use Flarum\Api\Serializer\UserSerializer;
 use Flarum\Post\CommentPost;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
@@ -17,25 +15,22 @@ class UserResourceFields
     ) {
     }
 
-    public function __invoke(): array
+    public function __invoke(UserSerializer $serializer, User $user): array
     {
-        return [
-            Schema\Arr::make('ipLocation')
-                ->nullable()
-                ->visible(fn (User $user, Context $context) => $this->isProfileDisplayEnabled() && $context->showing(UserResource::class))
-                ->get(function (User $user, Context $context): ?array {
-                    /** @var CommentPost|null $post */
-                    $post = CommentPost::query()
-                        ->whereVisibleTo($context->getActor())
-                        ->where('user_id', $user->id)
-                        ->with('ipLocation')
-                        ->orderByDesc('created_at')
-                        ->orderByDesc('id')
-                        ->first();
+        if ($serializer->getRequest()->getAttribute('routeName') !== 'users.show' || ! $this->isProfileDisplayEnabled()) {
+            return [];
+        }
 
-                    return $post ? $this->serializer->serialize($post, $context) : null;
-                }),
-        ];
+        $actor = $serializer->getActor();
+        $post = CommentPost::query()
+            ->whereVisibleTo($actor)
+            ->where('type', CommentPost::$type)
+            ->where('user_id', $user->id)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->first();
+
+        return ['ipLocation' => $post ? $this->serializer->serialize($post, $actor) : null];
     }
 
     private function isProfileDisplayEnabled(): bool

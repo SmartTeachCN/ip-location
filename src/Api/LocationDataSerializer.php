@@ -2,7 +2,7 @@
 
 namespace FFans\IpLocation\Api;
 
-use Flarum\Api\Context;
+use Flarum\User\User;
 use Flarum\Post\Post;
 use Flarum\Settings\SettingsRepositoryInterface;
 use FFans\IpLocation\PostLocation;
@@ -13,7 +13,7 @@ class LocationDataSerializer
     {
     }
 
-    public function serialize(Post $post, Context $context): ?array
+    public function serialize(Post $post, User $actor): ?array
     {
         /** @var PostLocation|null $location */
         $location = $post->relationLoaded('ipLocation')
@@ -30,10 +30,8 @@ class LocationDataSerializer
             return null;
         }
 
-        $canViewStatus = $context->getActor()->can('viewIps', $post);
-        $data = [
-            'status' => $canViewStatus || $location->status === 'resolved' ? $location->status : 'unknown',
-        ];
+        $canViewStatus = $location->status === 'resolved' || $actor->can('viewIps', $post);
+        $data = ['status' => $canViewStatus ? $location->status : 'unknown'];
 
         if ($location->status === 'resolved') {
             if ($location->country_code !== null) {

@@ -4,8 +4,6 @@ namespace FFans\IpLocation\Tests\unit;
 
 use FFans\IpLocation\Location\ChinaLocationNormalizer;
 use FFans\IpLocation\Location\RawLocation;
-use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class ChinaLocationNormalizerTest extends TestCase
@@ -17,7 +15,7 @@ class ChinaLocationNormalizerTest extends TestCase
         $this->normalizer = new ChinaLocationNormalizer();
     }
 
-    #[Test]
+    /** @test */
     public function it_normalizes_mainland_provinces_from_four_field_data(): void
     {
         $result = $this->normalizer->normalize(
@@ -30,8 +28,10 @@ class ChinaLocationNormalizerTest extends TestCase
         $this->assertSame('广东省', $result->subdivisionName);
     }
 
-    #[Test]
-    #[DataProvider('chinaSpecialSubdivisionProvider')]
+    /**
+     * @test
+     * @dataProvider chinaSpecialSubdivisionProvider
+     */
     public function it_normalizes_hong_kong_macao_and_taiwan_as_chinese_subdivisions(
         string $subdivision,
         string $expectedCode,
@@ -57,7 +57,7 @@ class ChinaLocationNormalizerTest extends TestCase
         ];
     }
 
-    #[Test]
+    /** @test */
     public function it_normalizes_an_external_special_region_code_as_a_chinese_subdivision(): void
     {
         $result = $this->normalizer->normalize(
@@ -68,7 +68,7 @@ class ChinaLocationNormalizerTest extends TestCase
         $this->assertSame('HK', $result->subdivisionCode);
     }
 
-    #[Test]
+    /** @test */
     public function it_accepts_five_field_data_with_an_iso_country_code(): void
     {
         $result = $this->normalizer->normalize(
@@ -80,7 +80,7 @@ class ChinaLocationNormalizerTest extends TestCase
         $this->assertNull($result->subdivisionName, 'Foreign state/province data must not be persisted or exposed.');
     }
 
-    #[Test]
+    /** @test */
     public function it_marks_empty_database_results_unknown(): void
     {
         $result = $this->normalizer->normalize(new RawLocation(''));

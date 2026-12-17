@@ -2,18 +2,16 @@
 
 namespace FFans\IpLocation\Tests\unit;
 
-use Flarum\Api\Context;
 use Flarum\Post\Post;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
 use FFans\IpLocation\Api\LocationDataSerializer;
 use FFans\IpLocation\PostLocation;
-use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class LocationDataSerializerTest extends TestCase
 {
-    #[Test]
+    /** @test */
     public function it_exposes_country_and_subdivision_codes_for_chinese_subdivisions(): void
     {
         $settings = $this->createStub(SettingsRepositoryInterface::class);
@@ -21,17 +19,6 @@ class LocationDataSerializerTest extends TestCase
 
         $actor = $this->createStub(User::class);
         $actor->method('can')->willReturn(false);
-
-        $context = new class($actor) extends Context {
-            public function __construct(private User $actor)
-            {
-            }
-
-            public function getActor(): User
-            {
-                return $this->actor;
-            }
-        };
 
         $location = new PostLocation();
         $location->status = 'resolved';
@@ -43,7 +30,7 @@ class LocationDataSerializerTest extends TestCase
         $post = new Post();
         $post->setRelation('ipLocation', $location);
 
-        $data = (new LocationDataSerializer($settings))->serialize($post, $context);
+        $data = (new LocationDataSerializer($settings))->serialize($post, $actor);
 
         $this->assertSame([
             'status' => 'resolved',
@@ -52,7 +39,7 @@ class LocationDataSerializerTest extends TestCase
         ], $data);
     }
 
-    #[Test]
+    /** @test */
     public function it_exposes_only_country_code_when_no_subdivision_exists(): void
     {
         $settings = $this->createStub(SettingsRepositoryInterface::class);
@@ -60,17 +47,6 @@ class LocationDataSerializerTest extends TestCase
 
         $actor = $this->createStub(User::class);
         $actor->method('can')->willReturn(false);
-
-        $context = new class($actor) extends Context {
-            public function __construct(private User $actor)
-            {
-            }
-
-            public function getActor(): User
-            {
-                return $this->actor;
-            }
-        };
 
         $location = new PostLocation();
         $location->status = 'resolved';
@@ -80,7 +56,7 @@ class LocationDataSerializerTest extends TestCase
         $post = new Post();
         $post->setRelation('ipLocation', $location);
 
-        $data = (new LocationDataSerializer($settings))->serialize($post, $context);
+        $data = (new LocationDataSerializer($settings))->serialize($post, $actor);
 
         $this->assertSame([
             'status' => 'resolved',

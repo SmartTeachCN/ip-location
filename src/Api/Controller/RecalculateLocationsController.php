@@ -34,7 +34,7 @@ class RecalculateLocationsController implements RequestHandlerInterface
 
         if ($queueDriver === 'sync') {
             throw new ValidationException([
-                'queue' => 'An asynchronous queue driver is required. Configure the Flarum database queue and scheduler first.',
+                'queue' => 'Enable an asynchronous queue extension or run php flarum ffans-ip-location:backfill from the command line.',
             ]);
         }
 

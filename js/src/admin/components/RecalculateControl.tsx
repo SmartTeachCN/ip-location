@@ -57,7 +57,7 @@ export default class RecalculateControl extends Component {
         </Switch>
         <Button
           className="Button Button--primary"
-          icon="fas fa-rotate"
+          icon="fas fa-sync"
           loading={this.loading || this.starting}
           disabled={
             this.loading || this.isActive() || this.task?.queueReady === false || !databaseReady
@@ -70,13 +70,6 @@ export default class RecalculateControl extends Component {
           <div className="Alert Alert--warning ffansIpLocation-recalculateNotice">
             {app.translator.trans('ffans-ip-location.admin.recalculate.queue_required', {
               driver: this.task.queueDriver,
-              a: (
-                <a
-                  href="https://docs.flarum.org/scheduler"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                />
-              ),
             })}
           </div>
         )}

@@ -11,8 +11,8 @@
   },
   "devDependencies": {
     "@types/node": "18.19.39",
-    "flarum-tsconfig": "^2.0.0",
-    "flarum-webpack-config": "^3.0.0",
+    "flarum-tsconfig": "^1.0.2",
+    "flarum-webpack-config": "^2.0.0",
     "oxfmt": "^0.64.0",
     "typescript": "^4.9.5",
     "webpack": "^5.104.1",

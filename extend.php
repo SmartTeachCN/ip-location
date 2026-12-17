@@ -1,7 +1,7 @@
 <?php
 
-use Flarum\Api\Endpoint;
-use Flarum\Api\Resource;
+use Flarum\Api\Controller;
+use Flarum\Api\Serializer;
 use Flarum\Extend;
 use Flarum\Post\Event\Posted;
 use Flarum\Post\Post;
@@ -43,18 +43,20 @@ return [
     (new Extend\Event())
         ->listen(Posted::class, ResolvePostedLocation::class),
 
-    (new Extend\ApiResource(Resource\PostResource::class))
-        ->fields(PostResourceFields::class)
-        ->endpoint(
-            [Endpoint\Create::class, Endpoint\Update::class, Endpoint\Show::class, Endpoint\Index::class],
-            fn ($endpoint) => $endpoint->eagerLoad(['ipLocation'])
-        ),
+    (new Extend\ApiController(Controller\ListPostsController::class))
+        ->load('ipLocation'),
 
-    (new Extend\ApiResource(Resource\UserResource::class))
-        ->fields(UserResourceFields::class),
+    (new Extend\ApiController(Controller\ShowDiscussionController::class))
+        ->load('posts.ipLocation'),
 
-    (new Extend\ApiResource(Resource\ForumResource::class))
-        ->fields(ForumResourceFields::class),
+    (new Extend\ApiSerializer(Serializer\PostSerializer::class))
+        ->attributes(PostResourceFields::class),
+
+    (new Extend\ApiSerializer(Serializer\UserSerializer::class))
+        ->attributes(UserResourceFields::class),
+
+    (new Extend\ApiSerializer(Serializer\ForumSerializer::class))
+        ->attributes(ForumResourceFields::class),
 
     (new Extend\Settings())
         ->default('ffans-ip-location.enabled', '1')

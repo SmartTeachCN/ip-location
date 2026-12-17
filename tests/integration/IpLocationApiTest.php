@@ -2,33 +2,33 @@
 
 namespace FFans\IpLocation\Tests\integration;
 
-use Flarum\Discussion\Discussion;
 use Flarum\Post\CommentPost;
-use Flarum\Post\Post;
+use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
-use Flarum\User\User;
 use FFans\IpLocation\BackfillPostQuery;
 use FFans\IpLocation\Job\RecalculateLocationsJob;
 use FFans\IpLocation\LocationManager;
 use FFans\IpLocation\PostLocation;
 use FFans\IpLocation\Recalculation;
 use Illuminate\Contracts\Queue\Queue;
-use PHPUnit\Framework\Attributes\Test;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Queue\DatabaseQueue;
 
 class IpLocationApiTest extends TestCase
 {
+    use RetrievesAuthorizedUsers;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->config('queue.driver', 'database');
         $this->extension('ffans-ip-location');
         $this->prepareDatabase([
-            User::class => [['id' => 2]],
+            'users' => [$this->normalUser()],
         ]);
     }
 
-    #[Test]
+    /** @test */
     public function only_administrators_can_initialize_the_bundled_databases(): void
     {
         $forbiddenResponse = $this->send($this->request('POST', '/api/ffans-ip-location/database', [
@@ -50,7 +50,7 @@ class IpLocationApiTest extends TestCase
         ], $document);
     }
 
-    #[Test]
+    /** @test */
     public function profile_location_can_be_disabled_independently(): void
     {
         $this->setting('ffans-ip-location.display_on_profile', '0');
@@ -68,10 +68,26 @@ class IpLocationApiTest extends TestCase
         $this->assertFalse($forumDocument['data']['attributes']['ffansIpLocationDisplayOnProfile']);
     }
 
-    #[Test]
+    /** @test */
     public function posting_from_the_test_loopback_address_records_a_private_result(): void
     {
         $this->setting('ffans-ip-location.show_unknown', '1');
+
+        // Flarum 1.x delegates asynchronous queues to extensions.
+        $this->database()->getSchemaBuilder()->create('queue_jobs', function (Blueprint $table) {
+            $table->temporary();
+            $table->increments('id');
+            $table->string('queue');
+            $table->longText('payload');
+            $table->unsignedTinyInteger('attempts');
+            $table->unsignedInteger('reserved_at')->nullable();
+            $table->unsignedInteger('available_at');
+            $table->unsignedInteger('created_at');
+        });
+        $container = $this->app()->getContainer();
+        $queue = new DatabaseQueue($this->database(), 'queue_jobs');
+        $queue->setContainer($container);
+        $container->instance('flarum.queue.connection', $queue);
 
         $response = $this->send($this->request('POST', '/api/discussions', [
             'authenticatedAs' => 1,
@@ -188,11 +204,46 @@ class IpLocationApiTest extends TestCase
         $this->assertSame(403, $forbiddenResponse->getStatusCode());
     }
 
-    #[Test]
+    /** @test */
+    public function profiles_ignore_hidden_comments_and_non_comment_events(): void
+    {
+        $this->prepareDatabase([
+            'discussions' => [[
+                'id' => 1, 'title' => 'Visibility', 'slug' => 'visibility',
+                'created_at' => '2026-09-09 00:00:00', 'user_id' => 1,
+            ]],
+            'posts' => [
+                ['id' => 1, 'discussion_id' => 1, 'user_id' => 1, 'type' => 'comment', 'created_at' => '2026-09-09 00:00:00'],
+                ['id' => 2, 'discussion_id' => 1, 'user_id' => 1, 'type' => 'discussionRenamed', 'created_at' => '2026-09-09 00:01:00'],
+                ['id' => 3, 'discussion_id' => 1, 'user_id' => 1, 'type' => 'comment', 'created_at' => '2026-09-09 00:02:00', 'hidden_at' => '2026-09-09 00:03:00'],
+            ],
+        ]);
+
+        $query = $this->app()->getContainer()->make(BackfillPostQuery::class);
+        $this->assertSame([1, 3], $query->query(true)->orderBy('id')->pluck('id')->all());
+
+        foreach ([1 => 'US', 3 => 'JP'] as $id => $country) {
+            $location = new PostLocation();
+            $location->post_id = $id;
+            $location->status = 'resolved';
+            $location->country_code = $country;
+            $location->resolved_at = '2026-09-09 00:04:00';
+            $location->save();
+        }
+
+        $response = $this->send($this->request('GET', '/api/users/1'));
+        $attributes = json_decode((string) $response->getBody(), true)['data']['attributes'];
+        $this->assertSame(['status' => 'resolved', 'countryCode' => 'US'], $attributes['ipLocation']);
+    }
+
+    /** @test */
     public function legacy_special_region_rows_are_migrated_to_chinese_subdivisions(): void
     {
         $database = $this->database();
-        $discussion = Discussion::factory()->createQuietly(['user_id' => 1]);
+        $discussionId = $database->table('discussions')->insertGetId([
+            'title' => 'Migration test', 'slug' => 'migration-test', 'user_id' => 1,
+            'created_at' => '2026-09-09 00:00:00',
+        ]);
         $locations = [];
 
         foreach ([
@@ -200,12 +251,14 @@ class IpLocationApiTest extends TestCase
             ['MO', '澳门', '澳门特别行政区'],
             ['TW', '台湾', '台湾省'],
         ] as $number => $location) {
-            $post = Post::factory()->createQuietly([
-                'discussion_id' => $discussion->id,
+            $postId = $database->table('posts')->insertGetId([
+                'discussion_id' => $discussionId,
+                'type' => 'comment',
+                'created_at' => '2026-09-09 00:00:00',
                 'number' => $number + 1,
                 'user_id' => 1,
             ]);
-            $locations[$post->id] = $location;
+            $locations[$postId] = $location;
         }
 
         foreach ($locations as $postId => [$code, $legacyName]) {

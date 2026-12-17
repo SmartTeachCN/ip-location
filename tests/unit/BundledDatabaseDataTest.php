@@ -5,7 +5,6 @@ namespace FFans\IpLocation\Tests\unit;
 use ip2region\xdb\IPv4;
 use ip2region\xdb\Searcher;
 use ip2region\xdb\Util;
-use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -48,7 +47,7 @@ class BundledDatabaseDataTest extends TestCase
         }
     }
 
-    #[Test]
+    /** @test */
     public function it_contains_the_documented_cogent_geofeed_corrections(): void
     {
         $this->assertNull(Util::verifyFromFile($this->databasePath));

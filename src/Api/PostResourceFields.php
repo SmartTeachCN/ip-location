@@ -2,8 +2,7 @@
 
 namespace FFans\IpLocation\Api;
 
-use Flarum\Api\Context;
-use Flarum\Api\Schema;
+use Flarum\Api\Serializer\PostSerializer;
 use Flarum\Post\CommentPost;
 use Flarum\Post\Post;
 use Flarum\Settings\SettingsRepositoryInterface;
@@ -16,18 +15,12 @@ class PostResourceFields
     ) {
     }
 
-    public function __invoke(): array
+    public function __invoke(PostSerializer $serializer, Post $post): array
     {
-        return [
-            Schema\Arr::make('ipLocation')
-                ->nullable()
-                ->visible(fn (Post $post) => $post instanceof CommentPost && $this->isEnabled())
-                ->get(fn (Post $post, Context $context) => $this->serializer->serialize($post, $context)),
-        ];
-    }
+        if (! $post instanceof CommentPost || $this->settings->get('ffans-ip-location.enabled', '1') !== '1') {
+            return [];
+        }
 
-    private function isEnabled(): bool
-    {
-        return $this->settings->get('ffans-ip-location.enabled', '1') === '1';
+        return ['ipLocation' => $this->serializer->serialize($post, $serializer->getActor())];
     }
 }

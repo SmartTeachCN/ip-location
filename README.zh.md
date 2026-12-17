@@ -1,6 +1,6 @@
 # FFans IP 属地
 
-[![许可证](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FFFans%2Fip-location%2F2.x%2Fcomposer.json&query=%24.license&label=许可证)](https://raw.githubusercontent.com/FFans/ip-location/refs/heads/2.x/LICENSE) [![Flarum](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FFFans%2Fip-location%2F2.x%2Fcomposer.json&query=%24.require%5B%22flarum%2Fcore%22%5D&label=Flarum)](https://docs.flarum.org/) [![最新版本](https://img.shields.io/github/v/tag/FFans/ip-location?filter=v2.*&sort=semver&label=最新版本)](https://github.com/FFans/ip-location/releases) [![发布日期](https://img.shields.io/github/release-date/ffans/ip-location.svg?display_date=published_at&label=发布日期)](https://github.com/ffans/ip-location/releases/latest) [![总下载量](https://img.shields.io/packagist/dt/ffans/ip-location.svg?label=总下载量)](https://packagist.org/packages/ffans/ip-location/stats) [![月下载量](https://img.shields.io/packagist/dm/ffans/ip-location.svg?label=月下载量)](https://packagist.org/packages/ffans/ip-location/stats)
+Flarum 1.8 本地适配版 · [许可证](LICENSE)
 
 面向中国大陆互联网平台的 IP 属地合规展示。中国大陆 IP 仅展示省份名称，其他 IP 展示国家或地区名称。
 
@@ -8,21 +8,25 @@
 
 ## 环境要求
 
-- Flarum 2.x
+- Flarum 1.8.19 或更高的 1.x 版本
+- PHP 8.2 或更高的 8.x 版本，启用 zlib
 
 ## 安装
 
-使用 Composer 安装：
+本工作区的 `forum/composer.json` 已将 `../extensions/*` 配置为本地路径仓库。从工作区根目录执行以下命令，使用当前源码构建并启用扩展。
 
 ```sh
-composer require ffans/ip-location
-php flarum migrate
+(cd extensions/ip-location/js && npm ci && npm run build)
+cd forum
+composer install
+php flarum extension:enable ffans-ip-location
+php flarum assets:publish
 php flarum cache:clear
 ```
 
-在 Flarum 管理后台中启用本扩展。
-
 ## 更新
+
+更新本地源码后重新构建前端，再从 `forum` 目录运行以下命令。
 
 ```sh
 composer update ffans/ip-location
@@ -53,17 +57,7 @@ php flarum ffans-ip-location:backfill
   - 使用 `--force` 可强制重新解析全部帖子。
   - 此功能也可在扩展设置页面使用。
 
-重新解析功能需要使用异步队列。Flarum 2.x 内置 `database` 队列，请在 `config.php` 中配置：
-
-```php
-'queue' => [
-    'driver' => 'database',
-],
-```
-
-并按 Flarum 官方说明定期执行 `php flarum schedule:run`。
-
-或使用 Redis、Horizon 等异步队列扩展。
+命令行 `backfill` 可直接运行。管理后台的重新解析任务需要启用兼容 Flarum 1.x 的异步队列扩展，并按该扩展的说明启动队列处理进程。默认的 `sync` 驱动支持发帖时解析和命令行回填。
 
 ## 隐私政策
 
